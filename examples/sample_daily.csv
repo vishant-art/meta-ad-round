@@ -1,0 +1,22 @@
+date,adset_id,adset_name,spend,purchases,revenue,budget
+2026-01-01,example-1,Example A - catalogue,9000,22,45000,10000
+2026-01-02,example-1,Example A - catalogue,9500,24,47000,10000
+2026-01-03,example-1,Example A - catalogue,10000,25,52000,10000
+2026-01-04,example-1,Example A - catalogue,9800,23,50000,10000
+2026-01-05,example-1,Example A - catalogue,10000,26,53000,10000
+2026-01-06,example-1,Example A - catalogue,10000,27,55000,10000
+2026-01-07,example-1,Example A - catalogue,10000,28,58000,10000
+2026-01-01,example-2,Example B - small reel,3000,2,9000,3000
+2026-01-02,example-2,Example B - small reel,2900,1,4000,3000
+2026-01-03,example-2,Example B - small reel,3000,3,21000,3000
+2026-01-04,example-2,Example B - small reel,3000,1,4200,3000
+2026-01-05,example-2,Example B - small reel,2800,2,15000,3000
+2026-01-06,example-2,Example B - small reel,3000,1,3900,3000
+2026-01-07,example-2,Example B - small reel,3000,3,20000,3000
+2026-01-01,example-3,Example C - static,5000,6,30000,5000
+2026-01-02,example-3,Example C - static,5000,5,24000,5000
+2026-01-03,example-3,Example C - static,5000,4,19000,5000
+2026-01-04,example-3,Example C - static,5000,3,14000,5000
+2026-01-05,example-3,Example C - static,4800,2,9000,5000
+2026-01-06,example-3,Example C - static,4700,2,8000,5000
+2026-01-07,example-3,Example C - static,4500,1,4000,5000
