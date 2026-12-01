@@ -12,6 +12,21 @@ git clone https://github.com/vishant-art/meta-ad-round ~/.claude/skills/meta-ad-
 
 Start a new Claude Code session and the skill loads. To use it in one project only, clone it into that project's `.claude/skills/` folder.
 
+## Needs
+
+- Python 3 (standard library only) for the trend reader.
+- Your ads data: either Meta Marketing API read access (token in an env var, never in a file) or a CSV exported from Ads Manager.
+- Store sales by day (Shopify or similar), because the skill judges ads on store sales divided by Meta spend.
+
+## First run
+
+```bash
+cd ~/.claude/skills/meta-ad-round
+python3 scripts/trend_reader.py examples/sample_daily.csv
+```
+
+Then export your own ad sets from Ads Manager (ad set level, broken down by Day, as CSV) and run the same command on that file. In Claude Code, ask "run a meta ad round on my account".
+
 ## Inside
 
 - `SKILL.md`: the method and the rules, with the reason for each.
@@ -21,7 +36,7 @@ Start a new Claude Code session and the skill loads. To use it in one project on
 
 ## Use with care
 
-Read the rules in SKILL.md before letting Claude apply anything to a live account, start with dry runs, and check every change it reports. Example numbers are labelled as examples. Nothing here promises a result.
+ echo "Read the rules in SKILL.md before letting Claude change a live ad account. Start with dry runs and check every change it reports.";; *) echo "Read the rules in SKILL.md and check what Claude produces before you use it.";; esac ) Example numbers are labelled as examples. Nothing here promises a result.
 
 ## Licence
 

@@ -30,7 +30,7 @@ GET /act_<ACCOUNT_ID>/adsets?filtering=[{"field":"effective_status","operator":"
 GET /act_<ACCOUNT_ID>/ads?...fields=id,name,adset_id,creative{body,title,object_story_spec,asset_feed_spec}
 ```
 
-Budgets come back in the account currency's minor unit (cents or paise). Divide by 100 before you compare.
+Budgets come back in the account currency's minor unit (cents or paise). For most currencies (USD, EUR, INR) divide by 100 before you compare; currencies with no minor unit (JPY, KRW) need no division. Check the account currency first.
 
 ## Activity log
 

@@ -13,7 +13,7 @@ One round = check, decide, apply, log. It is built for D2C brands where the stor
 - Someone asks "should we scale this?", "why did sales drop?", or "optimise the account".
 - After a sale or festival ends, to clean up and return to normal settings.
 
-Do not use it to plan a new campaign or test. Run `meta-campaign-proposal-check` for that.
+Do not use it to plan a new campaign or test. Use [meta-campaign-proposal-check](https://github.com/vishant-art/meta-campaign-proposal-check) for that.
 
 ## Inputs you need
 
@@ -135,7 +135,11 @@ Then update a short state file for the account: scope, target, what changed this
 python3 scripts/trend_reader.py daily.csv --target 4.5 --min-purchases 8 --exclude-today 2026-01-08
 ```
 
-CSV columns: `date, adset_id, adset_name, spend, purchases, revenue`, plus optional `budget` and `store_sales`. It prints the last 7 days per ad set, 7d and 3d ratio with purchase counts, a shape label, budget use, and a one-line read. Try it on `examples/sample_daily.csv`. Treat the read as a prompt for your own judgement. You still make the call.
+CSV columns: `date, adset_id, adset_name, spend, purchases, revenue`, plus optional `budget` and `store_sales`.
+
+No API yet? Export from Ads Manager instead: Reports, ad set level, Breakdown > By time > Day, columns Amount spent, Purchases, Purchases conversion value and Ad set budget, then Export > CSV. The script maps those headers itself. Add a `store_sales` column by hand if you have store sales per ad set.
+
+It prints the last 7 days per ad set, 7d and 3d ratio with purchase counts, a shape label, budget use, and a one-line read. With fewer than 3 days of data it says so and makes no call. Try it on `examples/sample_daily.csv`. Treat the read as a prompt for your own judgement. You still make the call.
 
 ## Common traps
 

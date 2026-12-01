@@ -7,6 +7,11 @@ Optional columns:
   budget        daily budget that day (used for the "spent full budget" check)
   store_sales   store sales credited to this ad set that day, if you have them
 
+An Ads Manager export also works (Reports > ad set level, broken down by Day,
+exported as CSV): headers such as "Day", "Ad set ID", "Ad set name",
+"Amount spent (INR)", "Purchases", "Purchases conversion value" and
+"Ad set budget" are mapped to the names above.
+
 The ratio column uses store_sales when present, otherwise Meta revenue.
 The account-level judge (store sales / Meta spend) is computed outside this
 script, because store sales rarely split cleanly by ad set.
@@ -22,6 +27,35 @@ import argparse
 import csv
 import sys
 from collections import defaultdict
+
+
+REQUIRED = ["date", "adset_id", "spend", "purchases"]
+
+# Ads Manager export headers (lower-cased, matched by prefix) -> our names.
+ALIASES = [
+    ("reporting starts", "date"), ("day", "date"),
+    ("ad set id", "adset_id"), ("ad set name", "adset_name"),
+    ("amount spent", "spend"),
+    ("purchases conversion value", "revenue"), ("website purchases conversion value", "revenue"),
+    ("purchases", "purchases"), ("website purchases", "purchases"),
+    ("ad set budget", "budget"),
+]
+
+
+def normalise(header):
+    h = header.strip().lower()
+    for prefix, name in ALIASES:
+        if h == prefix or h.startswith(prefix + " ("):
+            return name
+    return h
+
+
+def num(v):
+    """Numbers from exports can carry commas or be blank or text ("Using campaign budget")."""
+    try:
+        return float(str(v).replace(",", "").strip() or 0)
+    except ValueError:
+        return None
 
 
 def ratio(rev, spend):
@@ -55,6 +89,8 @@ def shape(values):
 
 def window(days, n):
     sub = days[-n:]
+    if len(sub) < n:
+        return None
     s = sum(d["spend"] for d in sub)
     p = sum(d["purchases"] for d in sub)
     r = sum(d["rev"] for d in sub)
@@ -62,11 +98,15 @@ def window(days, n):
 
 
 def read_line(name, w7, w3, w1, shp, full_budget, target, min_p):
-    s7, p7, r7 = w7
+    if w3 is None:
+        return "not enough days: wait for 3 full days of data before any change"
+    s7, p7, r7 = w7 if w7 else w3
     s3, p3, r3 = w3
     s1, p1, r1 = w1
     if p3 >= min_p and r3 >= target and full_budget:
         return "raise candidate: strong 3d, enough purchases, spent full budget"
+    if r3 >= target and p3 >= min_p and full_budget is None:
+        return "strong, enough purchases: budget unknown (campaign budget?), check it spent its full budget before raising"
     if r3 >= target and p3 >= min_p and not full_budget:
         return "strong but budget is not the limit: hold budget"
     if r3 >= target and p3 < min_p:
@@ -95,19 +135,31 @@ def main():
 
     rows = defaultdict(list)
     names = {}
-    with open(a.csv, newline="") as f:
-        for r in csv.DictReader(f):
+    with open(a.csv, newline="", encoding="utf-8-sig") as f:
+        reader = csv.reader(f)
+        header = [normalise(h) for h in next(reader, [])]
+        missing = [c for c in REQUIRED if c not in header]
+        if missing:
+            print(f"Missing column(s): {', '.join(missing)}.", file=sys.stderr)
+            print(f"Columns found: {', '.join(header) or 'none'}.", file=sys.stderr)
+            print("Need one row per ad set per day with: date, adset_id, spend, purchases, and revenue or store_sales "
+                  "(adset_name and budget optional). In Ads Manager, break the report down by Day.", file=sys.stderr)
+            sys.exit(1)
+        for raw in reader:
+            r = dict(zip(header, raw))
+            if not r.get("date") or not r.get("adset_id"):
+                continue  # blank or total rows in exports
             if a.exclude_today and r["date"] == a.exclude_today:
                 continue
             key = r["adset_id"]
-            names[key] = r.get("adset_name", key)
-            rev = r.get("store_sales") or r.get("revenue") or 0
+            names[key] = r.get("adset_name") or key
+            rev = num(r.get("store_sales")) or num(r.get("revenue")) or 0
             rows[key].append({
                 "date": r["date"],
-                "spend": float(r["spend"] or 0),
-                "purchases": int(float(r["purchases"] or 0)),
-                "rev": float(rev),
-                "budget": float(r["budget"]) if r.get("budget") else None,
+                "spend": num(r["spend"]) or 0,
+                "purchases": int(num(r["purchases"]) or 0),
+                "rev": rev,
+                "budget": num(r.get("budget")) or None,
             })
 
     if not rows:
@@ -118,7 +170,7 @@ def main():
         days.sort(key=lambda d: d["date"])
         daily = [ratio(d["rev"], d["spend"]) if d["spend"] > 0 else None for d in days]
         last = days[-1]
-        full = bool(last["budget"]) and last["spend"] >= a.full_budget * last["budget"]
+        full = None if not last["budget"] else last["spend"] >= a.full_budget * last["budget"]
         w7, w3, w1 = window(days, 7), window(days, 3), window(days, 1)
         shp = shape(daily[-5:])
         print(f"{names[key]}  (id {key})")
@@ -126,7 +178,8 @@ def main():
         print("  spend    " + "  ".join(f"{d['spend']:>5.0f}" for d in days[-7:]))
         print("  purch    " + "  ".join(f"{d['purchases']:>5d}" for d in days[-7:]))
         print("  ratio    " + "  ".join(f"{x:>5.2f}" if x is not None else "    -" for x in daily[-7:]))
-        print(f"  7d {w7[2]:.2f} ({w7[1]} purch)  3d {w3[2]:.2f} ({w3[1]} purch)  last day {w1[2]:.2f}")
+        fmt = lambda w, n: f"{n} {w[2]:.2f} ({w[1]} purch)" if w else f"{n} not enough days"
+        print(f"  {fmt(w7, '7d')}  {fmt(w3, '3d')}  last day {w1[2]:.2f}  ({len(days)} days of data)")
         used = f"{last['spend'] / last['budget']:.0%}" if last["budget"] else "unknown"
         print(f"  shape: {shp}; budget used last day: {used}")
         print(f"  read: {read_line(names[key], w7, w3, w1, shp, full, a.target, a.min_purchases)}")
